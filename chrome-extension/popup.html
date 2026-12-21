@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Clipora</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="header">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">✂</span>
+        <div>
+          <h1>Clipora</h1>
+          <p>Your Video. Your Moment. Your Clip.</p>
+        </div>
+      </div>
+      <span id="engineBadge" class="pill warn" title="Local backend at http://127.0.0.1:8000">
+        Checking...
+      </span>
+    </header>
+
+    <main>
+      <section class="card">
+        <div class="row-between">
+          <label class="label" for="videoUrl">YouTube Video URL</label>
+          <button id="pasteUrl" class="link-btn" type="button">Paste</button>
+        </div>
+        <input id="videoUrl" type="text" placeholder="Paste your YouTube video URL here..." />
+        <p id="statusText" class="hint"></p>
+      </section>
+
+      <section class="card">
+        <div class="row-between">
+          <span class="label">Select Clip Range</span>
+          <span id="durationBadge" class="badge">00:00:30</span>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label class="sublabel" for="startTime">Start (HH:MM:SS)</label>
+            <div class="stepper">
+              <button type="button" class="step-btn" data-target="startTime" data-delta="-1" aria-label="Decrease start time">−</button>
+              <input id="startTime" type="text" value="00:00:00" />
+              <button type="button" class="step-btn" data-target="startTime" data-delta="1" aria-label="Increase start time">+</button>
+            </div>
+            <button id="setStartCurrent" class="mini-btn" type="button">Use Current Time</button>
+          </div>
+          <div>
+            <label class="sublabel" for="endTime">End (HH:MM:SS)</label>
+            <div class="stepper">
+              <button type="button" class="step-btn" data-target="endTime" data-delta="-1" aria-label="Decrease end time">−</button>
+              <input id="endTime" type="text" value="00:00:30" />
+              <button type="button" class="step-btn" data-target="endTime" data-delta="1" aria-label="Increase end time">+</button>
+            </div>
+            <button id="setEndCurrent" class="mini-btn" type="button">Use Current Time</button>
+          </div>
+        </div>
+      </section>
+
+      <button id="trimBtn" class="btn primary full" type="button">
+        ✂ Trim Video
+      </button>
+
+      <section id="progressCard" class="card hidden">
+        <div class="row-between">
+          <span id="progressMessage" class="progress-title">Preparing video...</span>
+          <span id="progressPct" class="badge">0%</span>
+        </div>
+        <div class="progress-bar">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+      </section>
+
+      <section id="downloadCard" class="card success hidden">
+        <div class="success-title">✓ Your trimmed video is ready!</div>
+        <div id="outputMeta" class="hint"></div>
+        <button id="downloadBtn" class="btn success-btn full mt-8" type="button">
+          ⬇ Download Video (MP4)
+        </button>
+      </section>
+
+      <div id="errorCard" class="error hidden" role="alert"></div>
+
+      <div class="btn-row">
+        <button id="jumpStart" class="btn secondary" type="button">Jump to Start</button>
+        <button id="openTrimmer" class="btn secondary" type="button">Local File Trimmer</button>
+      </div>
+
+      <p class="footnote">
+        Uses your local Clipora FFmpeg engine (<code>127.0.0.1:8000</code>) to trim &amp; download real MP4 clips.
+      </p>
+    </main>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

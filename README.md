@@ -25,6 +25,7 @@ Built with **React + Vite + Tailwind CSS** on the frontend, **FastAPI** on the b
 - **Real Backend Progress** — polls actual job status (`Preparing video...`, `Retrieving video...`, `Trimming video...`, `Finalizing output...`, `Video ready!`) with live progress reported by `yt-dlp` and FFmpeg.
 - **Actual MP4 Download** — downloads the trimmed MP4 file with a clean filename and offers a **Trim Another Video** reset button.
 - **Local Video Upload Fallback** — if a YouTube video is restricted or unavailable, switch to **Upload Video** to trim MP4, MOV, MKV, WebM, M4V, or AVI files directly.
+- **Clipora Chrome Extension (`v2.1.0`)** — trim and download YouTube clips directly from a Chrome popup connected to your local FastAPI/FFmpeg engine, plus a standalone local-file trimmer tab.
 - **Automatic Cleanup & Security** — strict server-side URL validation (prevents SSRF), unique UUID temp files, file size/duration limits, and periodic cleanup of expired temporary files.
 
 ---
@@ -178,7 +179,34 @@ Open your browser to `http://localhost:5173`.
 ## Known Limitations
 
 - Some YouTube videos are private, age-restricted, DRM-protected, region-locked, or live streams and cannot be processed automatically. Use the **Upload Video** tab for files you have permission to edit.
-- YouTube may occasionally throttle or block automated `yt-dlp` requests depending on network/IP reputation. The app never asks for cookies or credentials to bypass those checks.
+- YouTube may occasionally throttle or block automated `yt-dlp` requests depending on network/IP reputation (common on free cloud hosting IPs like Render). The app never asks for cookies or credentials to bypass those checks.
 - Embedded YouTube players are for preview only and do not expose downloadable media streams directly to the browser.
 - Temporary files are stored in `backend/temp/` and automatically deleted after expiration (`FILE_TTL_SECONDS`, default 30 minutes).
+
+---
+
+## Clipora Chrome Extension (`v2.1.0`)
+
+Clipora includes a Manifest V3 Chrome extension in `chrome-extension/` (also packaged as `clipora-chrome-extension.zip`).
+
+### How It Works
+
+1. **YouTube Popup Trimmer (`popup.html` / `popup.js`):**
+   - Automatically detects the active YouTube tab and reads the current playback timestamp (or lets you paste any YouTube URL).
+   - Provides clickable `−`/`+` steppers, manual `HH:MM:SS` inputs, and **Use Current Time** buttons for Start and End.
+   - Connects directly to your local Clipora FastAPI + FFmpeg engine (`http://127.0.0.1:8000`) via REST API.
+   - Shows real FFmpeg progress (`Preparing video...` → `Retrieving video...` → `Trimming video...` → `Finalizing output...`) and preserves job state if the popup closes.
+   - Triggers a real MP4 file download via Chrome's `downloads` API when ready.
+2. **Standalone Local File Trimmer (`trimmer.html` / `trimmer.js`):**
+   - Runs 100% inside Chrome with no backend required using `captureStream()` and `MediaRecorder`.
+   - Load any local video file, select start/end timestamps with the dual-handle slider or steppers, preview the segment, and download the trimmed `.webm` clip.
+
+### How to Install & Use
+
+1. Unzip `clipora-chrome-extension.zip` (or use the `chrome-extension/` folder directly).
+2. Open Chrome and go to `chrome://extensions`.
+3. Enable **Developer mode** (top right).
+4. Click **Load unpacked** and select the folder containing `manifest.json`.
+5. Double-click `start-backend.bat` (or start `uvicorn` on `127.0.0.1:8000`) so the popup badge shows **`Engine Ready`**.
+6. Click the **Clipora** toolbar icon, choose Start and End times, click **✂ Trim Video**, and then **⬇ Download Video (MP4)**.
 "# Clipora" 

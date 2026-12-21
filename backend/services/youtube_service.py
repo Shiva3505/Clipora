@@ -40,6 +40,11 @@ def _translate_ytdlp_error(raw_message: str) -> str:
             "This video is age-restricted or requires sign-in. "
             "Please use a public video or upload a local copy instead."
         )
+    if "requested format is not available" in lower:
+        return (
+            "The requested video quality/format is not available for this video. "
+            "Please try again or upload a local video file instead."
+        )
     if "video unavailable" in lower or "not available" in lower or "removed" in lower:
         return "This video is unavailable, removed, or restricted in your region."
     if "live" in lower and ("event" in lower or "stream" in lower):
@@ -192,12 +197,15 @@ def download_source_video(
         elif data.get("status") == "finished":
             progress_callback(100.0)
 
-    # Prefer a single progressive MP4 when FFmpeg isn't available to merge streams,
-    # otherwise prefer best MP4 video + M4A audio up to 1080p for balanced quality/speed.
+    # Prefer best video+audio up to 1080p when FFmpeg is available to merge,
+    # otherwise fall back to the best single progressive format.
     if ffmpeg_path:
-        fmt = "bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best"
+        format_candidates = [
+            "bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=1080]+bestaudio/best[height<=1080]/best",
+            "best[ext=mp4]/best",
+        ]
     else:
-        fmt = "best[ext=mp4]/best"
+        format_candidates = ["best[ext=mp4]/best"]
 
     def _run_download(
         selected_format: str,
@@ -229,29 +237,23 @@ def download_source_video(
     info: dict[str, Any] | None = None
     last_exc: Exception | None = None
     for clients in (None, ["android", "web"], ["ios", "mweb"]):
-        try:
+        for selected_fmt in format_candidates:
             try:
-                info = _run_download(fmt, include_merge_fmt=bool(ffmpeg_path), clients=clients)
-            except Exception as merge_exc:
-                if "merging of multiple formats" in str(merge_exc).lower():
-                    logger.warning(
-                        "yt-dlp format merge unavailable for %s, retrying single progressive format: %s",
-                        video_id,
-                        merge_exc,
-                    )
-                    info = _run_download("best[ext=mp4]/best", include_merge_fmt=False, clients=clients)
-                else:
-                    raise
-            if info:
-                break
-        except Exception as exc:
-            last_exc = exc
-            logger.warning(
-                "yt-dlp download failed for %s (clients=%s): %s",
-                video_id,
-                clients or "default",
-                exc,
-            )
+                use_merge = bool(ffmpeg_path) and "+" in selected_fmt
+                info = _run_download(selected_fmt, include_merge_fmt=use_merge, clients=clients)
+                if info:
+                    break
+            except Exception as exc:
+                last_exc = exc
+                logger.warning(
+                    "yt-dlp download failed for %s (clients=%s, fmt=%s): %s",
+                    video_id,
+                    clients or "default",
+                    selected_fmt,
+                    exc,
+                )
+        if info:
+            break
 
     if not info:
         raise YouTubeServiceError(_translate_ytdlp_error(str(last_exc or "Download failed")))

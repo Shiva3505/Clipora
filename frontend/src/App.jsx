@@ -51,8 +51,25 @@ export default function App() {
     else root.classList.remove('dark');
   }, [darkMode]);
 
+  const parseHmsParam = (raw) => {
+    if (!raw) return null;
+    const parts = raw.split(':').map(Number);
+    if (parts.length !== 3 || parts.some((n) => Number.isNaN(n) || n < 0)) return null;
+    return { hours: parts[0], minutes: parts[1], seconds: parts[2] };
+  };
+
   useEffect(() => {
     checkHealth().then(setHealth);
+
+    // Pre-fill URL and timestamps when launched from the Clipora Chrome extension
+    const params = new URLSearchParams(window.location.search);
+    const paramUrl = params.get('url');
+    const paramStart = parseHmsParam(params.get('start'));
+    const paramEnd = parseHmsParam(params.get('end'));
+    if (paramUrl) setUrl(paramUrl);
+    if (paramStart) setStartHMS(paramStart);
+    if (paramEnd) setEndHMS(paramEnd);
+
     return () => {
       if (pollRef.current) clearInterval(pollRef.current);
       if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);

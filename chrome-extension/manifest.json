@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Clipora — YouTube Video Trimmer",
+  "version": "2.1.0",
+  "description": "Paste a YouTube URL, choose start and end timestamps, trim via your local FFmpeg engine, and download the real MP4 clip.",
+  "permissions": ["activeTab", "scripting", "storage", "downloads"],
+  "host_permissions": [
+    "https://www.youtube.com/*",
+    "https://m.youtube.com/*",
+    "http://127.0.0.1:8000/*",
+    "http://localhost:8000/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Clipora — YouTube Video Trimmer",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

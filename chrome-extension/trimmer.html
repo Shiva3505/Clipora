@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Clipora — Standalone Video Trimmer & Downloader</title>
+    <link rel="stylesheet" href="trimmer.css" />
+  </head>
+  <body>
+    <div class="container">
+      <header class="header">
+        <div class="brand">
+          <span class="logo" aria-hidden="true">✂</span>
+          <div>
+            <h1>Clipora</h1>
+            <p>Your Video. Your Moment. Your Clip.</p>
+          </div>
+        </div>
+        <span class="badge">100% Local • No Server Required</span>
+      </header>
+
+      <section class="card dropzone-wrap">
+        <label class="dropzone" id="dropzone" for="fileInput">
+          <input id="fileInput" type="file" accept="video/*" hidden />
+          <div class="drop-icon">🎬</div>
+          <div class="drop-title" id="fileLabel">Drop a video file here or click to browse</div>
+          <div class="drop-sub">MP4, WebM, MOV, MKV • Processed privately inside Chrome</div>
+        </label>
+      </section>
+
+      <section id="workspace" class="hidden">
+        <div class="card">
+          <video id="videoPlayer" controls preload="metadata"></video>
+          <div class="player-bar">
+            <span id="videoMeta" class="meta"></span>
+            <div class="player-actions">
+              <button id="useCurrentStart" class="mini-btn" type="button">Set Start = Current</button>
+              <button id="useCurrentEnd" class="mini-btn" type="button">Set End = Current</button>
+              <button id="previewSegment" class="mini-btn" type="button">Preview Clip</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row-between">
+            <div>
+              <h2>Select Clip Range</h2>
+              <p class="sub">Adjust with arrows, type HH:MM:SS, or drag the sliders.</p>
+            </div>
+            <div class="duration-box">
+              <span class="duration-label">Selected Duration</span>
+              <span id="selectedDuration" class="duration-value">00:00:00</span>
+            </div>
+          </div>
+
+          <div class="timeline-box">
+            <div class="range-wrap">
+              <div class="range-track"></div>
+              <div id="rangeFill" class="range-fill"></div>
+              <input id="startSlider" class="dual-range" type="range" min="0" max="1" step="0.5" value="0" />
+              <input id="endSlider" class="dual-range" type="range" min="0" max="1" step="0.5" value="1" />
+            </div>
+            <div class="timeline-labels">
+              <span>00:00:00</span>
+              <span id="maxDurationLabel">00:00:00</span>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="time-card">
+              <span class="time-label">Start Time (HH:MM:SS)</span>
+              <div class="stepper">
+                <button type="button" class="step-btn" data-target="startInput" data-delta="-1">−</button>
+                <input id="startInput" type="text" value="00:00:00" />
+                <button type="button" class="step-btn" data-target="startInput" data-delta="1">+</button>
+              </div>
+            </div>
+            <div class="time-card">
+              <span class="time-label">End Time (HH:MM:SS)</span>
+              <div class="stepper">
+                <button type="button" class="step-btn" data-target="endInput" data-delta="-1">−</button>
+                <input id="endInput" type="text" value="00:00:10" />
+                <button type="button" class="step-btn" data-target="endInput" data-delta="1">+</button>
+              </div>
+            </div>
+          </div>
+
+          <p id="errorBox" class="error hidden"></p>
+
+          <div class="actions">
+            <button id="resetBtn" class="btn secondary" type="button">Reset</button>
+            <button id="trimBtn" class="btn primary" type="button">✂ Trim &amp; Download Clip</button>
+          </div>
+        </div>
+
+        <div id="progressCard" class="card hidden">
+          <div class="row-between">
+            <strong id="progressLabel">Creating clip...</strong>
+            <span id="progressPct" class="mono">0%</span>
+          </div>
+          <div class="progress-bar">
+            <div id="progressFill" class="progress-fill"></div>
+          </div>
+          <p class="sub mt-8">Keep this tab open while Chrome records the selected segment.</p>
+          <button id="cancelTrim" class="btn secondary mt-10" type="button">Cancel</button>
+        </div>
+
+        <div id="downloadCard" class="card success hidden">
+          <div class="success-head">
+            <span class="check">✓</span>
+            <div>
+              <h2>Your trimmed clip is ready!</h2>
+              <p id="outputMeta" class="sub"></p>
+            </div>
+          </div>
+          <video id="outputPreview" controls class="mt-10"></video>
+          <div class="actions mt-12">
+            <button id="trimAnother" class="btn secondary" type="button">Trim Another Clip</button>
+            <a id="downloadLink" class="btn primary" download="clipora_trimmed.webm">⬇ Download Video</a>
+          </div>
+        </div>
+      </section>
+
+      <p class="note">
+        <strong>Note:</strong> Direct downloading of YouTube streams inside Chrome extensions is
+        restricted by YouTube&apos;s Terms of Service and browser security rules. Use this
+        standalone trimmer to cut &amp; download any local video file you own or have permission to edit.
+      </p>
+    </div>
+
+    <script src="trimmer.js"></script>
+  </body>
+</html>
