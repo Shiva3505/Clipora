@@ -181,3 +181,4 @@ Open your browser to `http://localhost:5173`.
 - YouTube may occasionally throttle or block automated `yt-dlp` requests depending on network/IP reputation. The app never asks for cookies or credentials to bypass those checks.
 - Embedded YouTube players are for preview only and do not expose downloadable media streams directly to the browser.
 - Temporary files are stored in `backend/temp/` and automatically deleted after expiration (`FILE_TTL_SECONDS`, default 30 minutes).
+"# Clipora" 
