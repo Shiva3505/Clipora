@@ -7,9 +7,10 @@ RUN apt-get update \
 
 WORKDIR /app
 
-# Install Python dependencies
+# Install Python dependencies (always pull latest yt-dlp for YouTube compatibility)
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt \
+    && pip install --no-cache-dir --upgrade yt-dlp
 
 # Copy backend source code
 COPY . .

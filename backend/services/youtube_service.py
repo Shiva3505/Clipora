@@ -46,6 +46,11 @@ def _translate_ytdlp_error(raw_message: str) -> str:
         return "Live streams cannot be trimmed. Please wait until the stream ends and try again."
     if "copyright" in lower:
         return "This video cannot be processed due to copyright restrictions."
+    if "failed to extract any player response" in lower:
+        return (
+            "YouTube did not return a player response to this cloud server (common on free hosting IPs). "
+            "Please try again in a moment, or use the Upload Video tab below to trim your video file directly with FFmpeg."
+        )
     if "sign in to confirm" in lower or "bot" in lower:
         return (
             "YouTube blocked automated access to this video. "
@@ -77,7 +82,7 @@ def fetch_video_info(video_id: str) -> dict[str, Any]:
         ) from exc
 
     url = canonical_youtube_url(video_id)
-    ydl_opts: dict[str, Any] = {
+    base_opts: dict[str, Any] = {
         "quiet": True,
         "no_warnings": True,
         "skip_download": True,
@@ -86,12 +91,35 @@ def fetch_video_info(video_id: str) -> dict[str, Any]:
         "socket_timeout": 20,
     }
 
-    try:
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(url, download=False)
-    except Exception as exc:
-        logger.warning("yt-dlp metadata fetch failed for %s: %s", video_id, exc)
-        raise YouTubeServiceError(_translate_ytdlp_error(str(exc))) from exc
+    # Try standard public player clients in order (helps on cloud datacenter IPs)
+    client_attempts: list[list[str] | None] = [
+        None,
+        ["android", "web"],
+        ["ios", "mweb"],
+    ]
+
+    info: dict[str, Any] | None = None
+    last_exc: Exception | None = None
+    for clients in client_attempts:
+        opts = dict(base_opts)
+        if clients:
+            opts["extractor_args"] = {"youtube": {"player_client": clients}}
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                info = ydl.extract_info(url, download=False)
+            if info:
+                break
+        except Exception as exc:
+            last_exc = exc
+            logger.warning(
+                "yt-dlp metadata fetch failed for %s (clients=%s): %s",
+                video_id,
+                clients or "default",
+                exc,
+            )
+
+    if not info:
+        raise YouTubeServiceError(_translate_ytdlp_error(str(last_exc or "No metadata returned")))
 
     if not info:
         raise YouTubeServiceError("No video information was returned for this URL.")
@@ -171,7 +199,11 @@ def download_source_video(
     else:
         fmt = "best[ext=mp4]/best"
 
-    def _run_download(selected_format: str, include_merge_fmt: bool) -> dict[str, Any] | None:
+    def _run_download(
+        selected_format: str,
+        include_merge_fmt: bool,
+        clients: list[str] | None = None,
+    ) -> dict[str, Any] | None:
         ydl_opts: dict[str, Any] = {
             "format": selected_format,
             "outtmpl": output_template,
@@ -188,26 +220,41 @@ def download_source_video(
         if ffmpeg_dir:
             # Point yt-dlp to a directory containing an executable literally named ffmpeg(.exe)
             ydl_opts["ffmpeg_location"] = ffmpeg_dir
+        if clients:
+            ydl_opts["extractor_args"] = {"youtube": {"player_client": clients}}
 
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             return ydl.extract_info(url, download=True)
 
-    try:
+    info: dict[str, Any] | None = None
+    last_exc: Exception | None = None
+    for clients in (None, ["android", "web"], ["ios", "mweb"]):
         try:
-            info = _run_download(fmt, include_merge_fmt=bool(ffmpeg_path))
-        except Exception as merge_exc:
-            if "merging of multiple formats" in str(merge_exc).lower():
-                logger.warning(
-                    "yt-dlp format merge unavailable for %s, retrying single progressive format: %s",
-                    video_id,
-                    merge_exc,
-                )
-                info = _run_download("best[ext=mp4]/best", include_merge_fmt=False)
-            else:
-                raise
-    except Exception as exc:
-        logger.warning("yt-dlp download failed for %s: %s", video_id, exc)
-        raise YouTubeServiceError(_translate_ytdlp_error(str(exc))) from exc
+            try:
+                info = _run_download(fmt, include_merge_fmt=bool(ffmpeg_path), clients=clients)
+            except Exception as merge_exc:
+                if "merging of multiple formats" in str(merge_exc).lower():
+                    logger.warning(
+                        "yt-dlp format merge unavailable for %s, retrying single progressive format: %s",
+                        video_id,
+                        merge_exc,
+                    )
+                    info = _run_download("best[ext=mp4]/best", include_merge_fmt=False, clients=clients)
+                else:
+                    raise
+            if info:
+                break
+        except Exception as exc:
+            last_exc = exc
+            logger.warning(
+                "yt-dlp download failed for %s (clients=%s): %s",
+                video_id,
+                clients or "default",
+                exc,
+            )
+
+    if not info:
+        raise YouTubeServiceError(_translate_ytdlp_error(str(last_exc or "Download failed")))
 
     if not info:
         raise YouTubeServiceError("Source video acquisition failed.")
